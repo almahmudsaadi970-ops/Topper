@@ -72,8 +72,6 @@
           syncNowCta: 'Sync Now',
           activityTitle: 'Live Real-Time Activity',
           activityEmpty: 'No recent activity yet. Create a room or submit an exam to see live updates.',
-          codesTitle: 'Available Room Codes',
-          codesDesc: 'Use a valid Room Code inside Exam Room to unlock an assessment.',
           questionsLabel: 'Questions',
           minsLabel: 'mins',
           negLabel: 'Neg',
@@ -81,14 +79,15 @@
           statusPaused: 'Paused',
           statusLocked: 'Room Locked',
           roomLockedTitle: 'Exam Room Locked',
-          roomLockedDesc: 'Direct access is locked. Enter a valid Room Code to unlock an active exam.',
+          roomLockedDesc: 'Direct access is locked. Enter a valid Room Code and your Student Name to unlock an active exam.',
           roomPausedError: 'This exam room is currently paused by the owner.',
           roomAccessLockedError: 'Room access is currently locked by the owner.',
           roomCodeLabel: 'Room Code',
           roomCodePlaceholder: 'Enter Room Code',
-          roomNameLabel: 'Room Name',
-          roomNamePlaceholder: 'Enter Room Name',
-          roomNameMismatchError: 'Room Code and Room Name do not match.',
+          studentNameLabel: 'Student Name',
+          studentNamePlaceholder: 'Enter Student Name',
+          studentNameRequiredToast: 'Please enter your student name.',
+          studentLabel: 'Student',
           verifyEnterBtn: 'Verify & Enter Exam',
           refreshRoomsBtn: 'Refresh Rooms',
           verifiedBadge: 'VERIFIED ROOM',
@@ -157,6 +156,11 @@
           openMonitorBtn: 'Open Live Monitor',
           closeMonitorBtn: 'Hide Live Monitor',
           monitorHiddenHint: 'Click "Open Live Monitor" to inspect room controls and live student submissions.',
+          latestResultsBtn: 'Latest Results',
+          hideLatestResultsBtn: 'Hide Latest Results',
+          latestResultsTitle: 'Latest Student Results',
+          latestResultsDesc: 'Showing only the most recent student exam submissions with name, room, and score.',
+          latestResultsHiddenHint: 'Click "Latest Results" to view only the latest student submissions.',
           toggleRoomLockBtn: 'Toggle Lock',
           toggleRoomPauseBtn: 'Toggle Pause',
           editRoomSettingsBtn: 'Save Settings',
@@ -217,7 +221,6 @@
           mcqCountLabel: 'MCQ',
           writtenCountLabel: 'Written',
           ownerDashboardTitle: 'Owner Exam Dashboard & Controls',
-          roomBreakdownLabel: 'MCQ / Written Breakdown',
           resultModalTitle: 'Exam Result Summary',
           totalScoreLabel: 'Total Score',
           copyResultBtn: 'Copy Result',
@@ -235,7 +238,6 @@
           copiedToast: 'Result summary copied.',
           writtenEmptyMsg: 'No written answer provided.',
           writtenScorePrefix: 'Score',
-          writtenFeedbackPrefix: 'Matched key concepts',
           modelRefPrefix: 'Model Answer'
         },
         bn: {
@@ -259,8 +261,6 @@
           syncNowCta: 'এখনই সিঙ্ক করুন',
           activityTitle: 'লাইভ রিয়েল-টাইম অ্যাক্টিভিটি',
           activityEmpty: 'এখনো কোনো সাম্প্রতিক আপডেট নেই। রুম তৈরি বা পরীক্ষা জমা দিলে এখানে দেখাবে।',
-          codesTitle: 'উপলব্ধ রুম কোডসমূহ',
-          codesDesc: 'এক্সাম রুমে সঠিক রুম কোড দিয়ে নির্দিষ্ট পরীক্ষায় প্রবেশ করুন।',
           questionsLabel: 'প্রশ্ন',
           minsLabel: 'মিনিট',
           negLabel: 'নেগেটিভ',
@@ -268,14 +268,15 @@
           statusPaused: 'বিরতিতে',
           statusLocked: 'রুম লকড',
           roomLockedTitle: 'এক্সাম রুম লক করা আছে',
-          roomLockedDesc: 'সরাসরি ক্লিকে পরীক্ষা খুলবে না। সঠিক রুম কোড লিখে সক্রিয় পরীক্ষায় প্রবেশ করুন।',
+          roomLockedDesc: 'সরাসরি ক্লিকে পরীক্ষা খুলবে না। সঠিক রুম কোড ও শিক্ষার্থীর নাম লিখে পরীক্ষায় প্রবেশ করুন।',
           roomPausedError: 'এই এক্সাম রুমটি বর্তমানে ওনার দ্বারা বিরতিতে রাখা হয়েছে।',
           roomAccessLockedError: 'এই রুমের অ্যাক্সেস বর্তমানে লক করা আছে।',
           roomCodeLabel: 'রুম কোড',
           roomCodePlaceholder: 'রুম কোড লিখুন',
-          roomNameLabel: 'রুমের নাম',
-          roomNamePlaceholder: 'রুমের নাম লিখুন',
-          roomNameMismatchError: 'রুম কোড এবং রুমের নাম মিলছে না।',
+          studentNameLabel: 'শিক্ষার্থীর নাম',
+          studentNamePlaceholder: 'আপনার নাম লিখুন',
+          studentNameRequiredToast: 'শিক্ষার্থীর নাম লিখুন।',
+          studentLabel: 'শিক্ষার্থী',
           verifyEnterBtn: 'ভেরিফাই ও পরীক্ষায় প্রবেশ',
           refreshRoomsBtn: 'রুম রিফ্রেশ করুন',
           verifiedBadge: 'ভেরিফায়েড রুম',
@@ -344,6 +345,11 @@
           openMonitorBtn: 'লাইভ মনিটর দেখুন',
           closeMonitorBtn: 'মনিটর লুকান',
           monitorHiddenHint: 'রুম কন্ট্রোল ও শিক্ষার্থীদের সাবমিশন দেখতে "লাইভ মনিটর দেখুন" বাটনে ক্লিক করুন।',
+          latestResultsBtn: 'সর্বশেষ রেজাল্ট',
+          hideLatestResultsBtn: 'রেজাল্ট লুকান',
+          latestResultsTitle: 'সর্বশেষ স্টুডেন্ট রেজাল্ট',
+          latestResultsDesc: 'শিক্ষার্থীর নাম, রুম ও স্কোরসহ শুধু সাম্প্রতিকতম সাবমিশনগুলো দেখাচ্ছে।',
+          latestResultsHiddenHint: 'সর্বশেষ স্টুডেন্ট রেজাল্ট দেখতে "সর্বশেষ রেজাল্ট" বাটনে ক্লিক করুন।',
           toggleRoomLockBtn: 'লক পরিবর্তন',
           toggleRoomPauseBtn: 'পজ পরিবর্তন',
           editRoomSettingsBtn: 'সেটিংস সেভ',
@@ -404,7 +410,6 @@
           mcqCountLabel: 'MCQ',
           writtenCountLabel: 'Written',
           ownerDashboardTitle: 'ওনার এক্সাম ড্যাশবোর্ড ও কন্ট্রোল',
-          roomBreakdownLabel: 'MCQ / Written ব্রেকডাউন',
           resultModalTitle: 'পরীক্ষার ফলাফল',
           totalScoreLabel: 'মোট নম্বর',
           copyResultBtn: 'ফলাফল কপি করুন',
@@ -422,7 +427,6 @@
           copiedToast: 'ফলাফল কপি হয়েছে।',
           writtenEmptyMsg: 'লিখিত উত্তর দেওয়া হয়নি।',
           writtenScorePrefix: 'নম্বর',
-          writtenFeedbackPrefix: 'মিলে যাওয়া মূল ধারণা',
           modelRefPrefix: 'মডেল উত্তর'
         }
       };
@@ -625,6 +629,7 @@
         resultModal: null,
         showLiveActivity: false,
         showOwnerMonitor: false,
+        showLatestResults: false,
         elaraMode: 'chat',
         elaraComparison: null,
         aiGeneratedDrafts: [],
@@ -643,6 +648,7 @@
                 id: 'q1',
                 type: 'mcq',
                 priority: 'Critical',
+                marks: 1,
                 prompt: 'Which protocol is lightweight and widely used for IoT publish/subscribe messaging?',
                 options: ['HTTP/1.1', 'MQTT', 'FTP', 'SMTP'],
                 answer: 1,
@@ -731,11 +737,12 @@
 
           return {
             ...cloneDefaultState(),
-          ...parsed,
-          lang: parsed.lang === 'bn' ? 'bn' : 'en',
-          elaraMode: parsed.elaraMode === 'compare' ? 'compare' : 'chat',
-          studentName: typeof parsed.studentName === 'string' ? parsed.studentName : '',
-          rooms,
+            ...parsed,
+            lang: parsed.lang === 'bn' ? 'bn' : 'en',
+            elaraMode: parsed.elaraMode === 'compare' ? 'compare' : 'chat',
+            studentName: typeof parsed.studentName === 'string' ? parsed.studentName : '',
+            showLatestResults: Boolean(parsed.showLatestResults),
+            rooms,
             submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
             mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
             liveActivity: Array.isArray(parsed.liveActivity) ? parsed.liveActivity : [],
@@ -1119,6 +1126,7 @@
               id: 'ai_mcq_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
               type: 'mcq',
               priority: prio,
+              marks: 1,
               topic: cleanTopic,
               prompt: tpl.prompt,
               options: tpl.options.slice(),
@@ -1270,6 +1278,13 @@
         saveState(false);
         render();
         showToast(t('ownerLockedMsg'));
+      }
+
+      function lockExamRoom() {
+        examAnswers = {};
+        state.verifiedRoomCode = null;
+        saveState(false);
+        render();
       }
 
       function createOrUpdateRoom(event) {
@@ -1533,7 +1548,7 @@
           return;
         }
         if (!enteredStudentName) {
-          showToast(state.lang === 'bn' ? 'শিক্ষার্থীর নাম লিখুন।' : 'Please enter your student name.');
+          showToast(t('studentNameRequiredToast'));
           if (nameInput) nameInput.focus();
           return;
         }
@@ -1564,6 +1579,16 @@
           return;
         }
         state.showOwnerMonitor = !state.showOwnerMonitor;
+        saveState(false);
+        render();
+      }
+
+      function toggleLatestResults() {
+        if (!state.ownerUnlocked) {
+          openOwnerModal();
+          return;
+        }
+        state.showLatestResults = !state.showLatestResults;
         saveState(false);
         render();
       }
@@ -1610,6 +1635,7 @@
         const room = state.rooms.find((r) => String(r.code).toUpperCase() === String(code).toUpperCase());
         if (!room) return;
 
+        const currentStudent = String(state.studentName || '').trim() || 'Student';
         let score = 0;
         let maxScore = 0;
         const breakdown = [];
@@ -1645,6 +1671,7 @@
               state.mistakes.unshift({
                 id: 'mistake_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 roomCode: room.code,
+                studentName: currentStudent,
                 prompt: q.prompt,
                 yourAnswer: options[picked] || '',
                 expectedAnswer: correctText,
@@ -1664,6 +1691,7 @@
               state.mistakes.unshift({
                 id: 'mistake_w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 roomCode: room.code,
+                studentName: currentStudent,
                 prompt: q.prompt,
                 yourAnswer: String(examAnswers[q.id] || '').trim() || t('writtenEmptyMsg'),
                 expectedAnswer: q.modelAnswer || '',
@@ -1679,6 +1707,7 @@
 
         state.submissions.unshift({
           id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          studentName: currentStudent,
           roomCode: room.code,
           roomTitle: room.title,
           score: finalScore,
@@ -1689,6 +1718,7 @@
         state.submissions = state.submissions.slice(0, 30);
 
         state.resultModal = {
+          studentName: currentStudent,
           roomCode: room.code,
           roomTitle: room.title,
           score: finalScore,
@@ -1697,7 +1727,7 @@
         };
 
         examAnswers = {};
-        saveState(true, `Submitted ${room.code} (${finalScore}/${maxScore})`);
+        saveState(true, `${currentStudent} submitted ${room.code} (${finalScore}/${maxScore})`);
         render();
       }
 
@@ -1711,9 +1741,12 @@
         const r = state.resultModal;
         const text = [
           `Topper — ${r.roomTitle} (${r.roomCode})`,
+          r.studentName ? `${t('studentLabel')}: ${r.studentName}` : '',
           `${t('totalScoreLabel')}: ${r.score} / ${r.maxScore}`,
           ...r.breakdown.map((b) => `- ${b.prompt}: ${b.result}`)
-        ].join('\n');
+        ]
+          .filter(Boolean)
+          .join('\n');
 
         try {
           const ta = document.createElement('textarea');
@@ -2179,13 +2212,13 @@
                   />
                 </div>
                 <div>
-                  <label for="examStudentNameInput" class="block text-xs font-semibold text-slate-300 mb-1">${escapeHtml(state.lang === 'bn' ? 'শিক্ষার্থীর নাম' : 'Student Name')}</label>
+                  <label for="examStudentNameInput" class="block text-xs font-semibold text-slate-300 mb-1">${escapeHtml(t('studentNameLabel'))}</label>
                   <input
                     id="examStudentNameInput"
                     type="text"
                     required
                     value="${escapeHtml(state.studentName || '')}"
-                    placeholder="${escapeHtml(state.lang === 'bn' ? 'আপনার নাম লিখুন' : 'Enter Student Name')}"
+                    placeholder="${escapeHtml(t('studentNamePlaceholder'))}"
                     class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -2214,7 +2247,7 @@
                   <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300">${escapeHtml(t('verifiedBadge'))}: ${escapeHtml(verifiedRoom.code)}</span>
                   ${
                     state.studentName
-                      ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300">${escapeHtml(state.lang === 'bn' ? 'শিক্ষার্থী' : 'Student')}: ${escapeHtml(state.studentName)}</span>`
+                      ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300">${escapeHtml(t('studentLabel'))}: ${escapeHtml(state.studentName)}</span>`
                       : ''
                   }
                 </div>
@@ -2381,21 +2414,27 @@
                   <p class="text-xs text-slate-400">${escapeHtml(t('elaraDesc'))}</p>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  data-action="toggle-owner-monitor"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-                    state.showOwnerMonitor
-                      ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/40 text-emerald-300'
-                      : 'bg-indigo-600/25 hover:bg-indigo-600/40 border-indigo-400/50 text-indigo-200'
+                  data-action="set-elara-mode"
+                  data-mode="chat"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    !isCompare
+                      ? 'bg-indigo-600 border-indigo-500 text-white'
+                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
                   }"
-                >${escapeHtml(state.showOwnerMonitor ? t('closeMonitorBtn') : t('openMonitorBtn'))} (${state.submissions.length})</button>
+                >${escapeHtml(t('elaraModeChat'))}</button>
                 <button
                   type="button"
-                  data-action="lock-owner"
-                  class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold transition"
-                >${escapeHtml(t('lockExitBtn'))}</button>
+                  data-action="set-elara-mode"
+                  data-mode="compare"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    isCompare
+                      ? 'bg-indigo-600 border-indigo-500 text-white'
+                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+                  }"
+                >${escapeHtml(t('elaraModeCompare'))}</button>
               </div>
             </div>
 
@@ -2537,7 +2576,14 @@
                         (m) => `
                           <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-4 space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
-                              <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300">${escapeHtml(m.roomCode || '')}</span>
+                              <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300">${escapeHtml(m.roomCode || '')}</span>
+                                ${
+                                  m.studentName
+                                    ? `<span class="text-[11px] font-semibold text-indigo-300">${escapeHtml(m.studentName)}</span>`
+                                    : ''
+                                }
+                              </div>
                               <span class="text-[11px] text-slate-400">${escapeHtml(m.time || '')}</span>
                             </div>
                             <div class="text-sm font-bold text-white">${escapeHtml(m.prompt || '')}</div>
@@ -2640,6 +2686,7 @@
 
         const targetAiRoom = getTargetRoomForAi();
         const selectedAiCode = targetAiRoom ? targetAiRoom.code : '';
+        const latestSubmissions = state.submissions.slice(0, 5);
 
         return `
           <div class="space-y-5">
@@ -2651,12 +2698,74 @@
                   <p class="text-xs text-slate-400">${escapeHtml(t('homeDesc'))}</p>
                 </div>
               </div>
-              <button
-                type="button"
-                data-action="lock-owner"
-                class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold transition"
-              >${escapeHtml(t('lockExitBtn'))}</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-action="toggle-latest-results"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                    state.showLatestResults
+                      ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/40 text-emerald-300'
+                      : 'bg-indigo-600/25 hover:bg-indigo-600/40 border-indigo-400/50 text-indigo-200'
+                  }"
+                >${escapeHtml(state.showLatestResults ? t('hideLatestResultsBtn') : t('latestResultsBtn'))} (${latestSubmissions.length})</button>
+                <button
+                  type="button"
+                  data-action="lock-owner"
+                  class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold transition"
+                >${escapeHtml(t('lockExitBtn'))}</button>
+              </div>
             </div>
+
+            ${
+              state.showLatestResults
+                ? `
+                  <div id="ownerLatestResultsSection" class="rounded-2xl bg-slate-900 border border-emerald-500/30 p-5 shadow-lg space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 class="text-base font-bold text-white">${escapeHtml(t('latestResultsTitle'))}</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(t('latestResultsDesc'))}</p>
+                      </div>
+                      <button
+                        type="button"
+                        data-action="toggle-latest-results"
+                        class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+                      >${escapeHtml(t('hideLatestResultsBtn'))}</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      ${
+                        latestSubmissions.length
+                          ? latestSubmissions
+                              .map(
+                                (sub) => `
+                                  <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                      <span class="text-sm font-extrabold text-white">${escapeHtml(sub.studentName || t('studentLabel'))}</span>
+                                      <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-500/20 text-indigo-300">${escapeHtml(sub.roomCode)}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-400">${escapeHtml(sub.roomTitle)} • ${escapeHtml(sub.time || '')}</div>
+                                    <div class="text-xs font-bold text-emerald-300">
+                                      ${escapeHtml(String(sub.score))} / ${escapeHtml(String(sub.maxScore))} (${escapeHtml(String(sub.percentage))}%)
+                                    </div>
+                                  </div>
+                                `
+                              )
+                              .join('')
+                          : `<p class="text-xs text-slate-400">${escapeHtml(t('submissionsEmpty'))}</p>`
+                      }
+                    </div>
+                  </div>
+                `
+                : `
+                  <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs sm:text-sm text-slate-400">${escapeHtml(t('latestResultsHiddenHint'))}</p>
+                    <button
+                      type="button"
+                      data-action="toggle-latest-results"
+                      class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition"
+                    >${escapeHtml(t('latestResultsBtn'))} (${latestSubmissions.length})</button>
+                  </div>
+                `
+            }
 
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
@@ -3033,9 +3142,16 @@
                 ? `
                   <div id="ownerLiveMonitorSection" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
                     <div class="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-lg space-y-3">
-                      <div>
-                        <h3 class="text-base font-bold text-white">${escapeHtml(t('examControlsTitle'))}</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(t('examControlsDesc'))}</p>
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 class="text-base font-bold text-white">${escapeHtml(t('examControlsTitle'))}</h3>
+                          <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(t('examControlsDesc'))}</p>
+                        </div>
+                        <button
+                          type="button"
+                          data-action="toggle-owner-monitor"
+                          class="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+                        >${escapeHtml(t('closeMonitorBtn'))}</button>
                       </div>
 
                       <div class="space-y-3">
@@ -3153,7 +3269,8 @@
                                         <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-500/20 text-indigo-300">${escapeHtml(sub.roomCode)}</span>
                                         <span class="text-[11px] text-slate-400">${escapeHtml(sub.time || '')}</span>
                                       </div>
-                                      <div class="text-xs font-semibold text-white">${escapeHtml(sub.roomTitle)}</div>
+                                      <div class="text-xs font-bold text-white">${escapeHtml(sub.studentName || t('studentLabel'))}</div>
+                                      <div class="text-xs text-slate-400">${escapeHtml(sub.roomTitle)}</div>
                                       <div class="text-xs font-bold text-emerald-300">
                                         ${escapeHtml(String(sub.score))} / ${escapeHtml(String(sub.maxScore))} (${escapeHtml(String(sub.percentage))}%)
                                       </div>
@@ -3236,7 +3353,7 @@
                 <div class="shrink-0">${createMascotSVG(44)}</div>
                 <div>
                   <h2 class="text-lg font-bold text-white">${escapeHtml(t('resultModalTitle'))}</h2>
-                  <p class="text-xs text-slate-400">${escapeHtml(r.roomTitle)} (${escapeHtml(r.roomCode)})</p>
+                  <p class="text-xs text-slate-400">${escapeHtml(r.roomTitle)} (${escapeHtml(r.roomCode)})${r.studentName ? ` • ${escapeHtml(r.studentName)}` : ''}</p>
                 </div>
               </div>
 
@@ -3350,6 +3467,9 @@
             break;
           case 'toggle-owner-monitor':
             toggleOwnerMonitor();
+            break;
+          case 'toggle-latest-results':
+            toggleLatestResults();
             break;
           case 'sync-now':
             pushToCloud();
