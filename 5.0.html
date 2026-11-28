@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Topper" />
+  <title>Topper — Smart Exam & Elara Studio</title>
+  <script>
+    (function () {
+      const mascotSvg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs>' +
+        '<rect x="4" y="4" width="56" height="56" rx="16" fill="url(#g)"/>' +
+        '<circle cx="32" cy="36" r="16.5" fill="#FFFFFF"/>' +
+        '<circle cx="26.5" cy="34.5" r="2.4" fill="#1E293B"/><circle cx="37.5" cy="34.5" r="2.4" fill="#1E293B"/>' +
+        '<circle cx="27.2" cy="33.7" r="0.8" fill="#FFFFFF"/><circle cx="38.2" cy="33.7" r="0.8" fill="#FFFFFF"/>' +
+        '<ellipse cx="21.5" cy="38.2" rx="3.4" ry="2" fill="#FDA4AF" opacity="0.85"/>' +
+        '<ellipse cx="42.5" cy="38.2" rx="3.4" ry="2" fill="#FDA4AF" opacity="0.85"/>' +
+        '<path d="M27.5 39.5C29.3 42.2 34.7 42.2 36.5 39.5" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+        '<path d="M16 18.5L32 12L48 18.5L32 25L16 18.5Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>' +
+        '<path d="M45 19.5V27.5" stroke="#EAB308" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<circle cx="45" cy="28.5" r="2.2" fill="#FACC15"/></svg>';
+      const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascotSvg);
+
+      const setLink = (rel, href, sizes, type) => {
+        let link = document.querySelector(`link[rel="${rel}"]`);
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = rel;
+          document.head.appendChild(link);
+        }
+        if (type) link.type = type;
+        if (sizes) link.sizes = sizes;
+        link.href = href;
+      };
+
+      const applyManifest = (iconHref, mimeType) => {
+        const manifest = {
+          name: 'Topper — Smart Exam & Elara Studio',
+          short_name: 'Topper',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          background_color: '#4F46E5',
+          theme_color: '#4F46E5',
+          icons: [
+            {
+              src: iconHref,
+              sizes: '192x192',
+              type: mimeType,
+              purpose: 'any maskable'
+            },
+            {
+              src: iconHref,
+              sizes: '512x512',
+              type: mimeType,
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        setLink('manifest', manifestUrl, null, 'application/manifest+json');
+      };
+
+      setLink('icon', svgUrl, 'any', 'image/svg+xml');
+      setLink('shortcut icon', svgUrl, 'any', 'image/svg+xml');
+      setLink('apple-touch-icon', svgUrl, '180x180', 'image/svg+xml');
+      applyManifest(svgUrl, 'image/svg+xml');
+
+      // Rasterize SVG into a PNG data URL so Chrome's Install App prompt shows the mascot face instead of letter "T"
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 256;
+          canvas.height = 256;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, 256, 256);
+            const pngUrl = canvas.toDataURL('image/png');
+            if (pngUrl && pngUrl.startsWith('data:image/png')) {
+              setLink('icon', pngUrl, '256x256', 'image/png');
+              setLink('shortcut icon', pngUrl, '256x256', 'image/png');
+              setLink('apple-touch-icon', pngUrl, '256x256', 'image/png');
+              applyManifest(pngUrl, 'image/png');
+            }
+          }
+        } catch (err) {
+          // Keep SVG fallback on canvas taint/error
+        }
+      };
+      img.src = svgUrl;
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Hind Siliguri', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'meetexam_state_v1';
+      const OWNER_DEFAULT_PIN = '3004';
+      const GEMINI_MODEL = 'gemini-3-flash-preview';
+      const GEMINI_API_KEY = '';
+
+      const defaultState = {
+        view: 'lobby',
+        theme: 'light',
+        lang: 'bilingual',
+        ownerUnlocked: false,
+        ownerPin: OWNER_DEFAULT_PIN,
+        ownerAvatar: '🎓',
+        showOwnerPinModal: false,
+        showSettingsModal: false,
+        pinError: '',
+        toast: '',
+        activeRoomCode: '',
+        verifiedRoomCode: '',
+        lobbyCodeInput: '',
+        studentName: '',
+        studentRoll: '',
+        rooms: [
+          {
+            code: '1042',
+            title: 'Physics — Motion & Force Test',
+            topic: 'Motion & Force',
+            durationMin: 20,
+            questions: [
+              {
+                id: 'q1',
+                type: 'mcq',
+                question: 'What is the SI unit of force? (বলের SI একক কী?)',
+                options: ['Joule (জুল)', 'Newton (নিউটন)', 'Pascal (প্যাসকেল)', 'Watt (ওয়াট)'],
+                correctIndex: 1,
+                marks: 1,
+                explanationEn: 'Force is measured in Newtons (N), where 1 N = 1 kg·m/s².',
+                explanationBn: 'বলের SI একক হলো নিউটন (N), যেখানে ১ নিউটন = ১ কেজি·মিটার/সেকেন্ড²।'
+              },
+              {
+                id: 'q2',
+                type: 'mcq',
+                question: 'Acceleration is the rate of change of: (ত্বরণ কিসের পরিবর্তনের হার?)',
+                options: ['Displacement (সরণ)', 'Velocity (বেগ)', 'Mass (ভর)', 'Energy (শক্তি)'],
+                correctIndex: 1,
+                marks: 1,
+                explanationEn: 'Acceleration equals change in velocity divided by time.',
+                explanationBn: 'সময়ের সাথে বেগের পরিবর্তনের হারকে ত্বরণ বলে।'
+              }
+            ],
+            writtenQuestions: [
+              {
+                id: 'w1',
+                question: 'Define inertia and give one real-life example. (জাড্য কাকে বলে? বাস্তব জীবনের একটি উদাহরণ দাও।)',
+                marks: 5,
+                modelAnswer: 'Inertia is the property of a body to resist changes in its state of rest or uniform motion. Example: passengers lurch forward when a moving bus brakes suddenly.'
+              }
+            ]
+          },
+          {
+            code: '2084',
+            title: 'General Science — Quick Quiz',
+            topic: 'General Science',
+            durationMin: 15,
+            questions: [],
+            writtenQuestions: []
+          }
+        ],
+        examAnswers: {},
+        writtenAnswers: {},
+        writtenEvaluations: {},
+        reviewLaterIds: {},
+        mistakeNotebook: [],
+        examSubmitted: false,
+        examScore: null,
+        elaraInput: '',
+        elaraLoading: false,
+        elaraPdfName: '',
+        elaraPdfSummary: '',
+        elaraMessages: [
+          {
+            role: 'assistant',
+            text: 'হ্যালো! আমি Elara। সংক্ষিপ্ত ও পরিষ্কার উত্তর, MCQ তৈরি, বা PDF বুঝিয়ে দিতে বলুন—লিখে Enter চাপলেই পাঠাতে পারবেন।'
+          }
+        ],
+        studioTopic: 'Cell Biology',
+        studioCommand: 'Create clear conceptual MCQs with brief bilingual explanations.',
+        studioMcqCount: 4,
+        studioRoomTitle: 'Biology — Cell Structure & Written Test',
+        studioDurationMin: 25,
+        studioDraftQuestions: [],
+        studioDraftWritten: [],
+        studioNewMcqQuestion: '',
+        studioNewMcqOptions: ['', '', '', ''],
+        studioNewMcqCorrectIndex: 0,
+        studioNewMcqMarks: 1,
+        studioNewWrittenQuestion: '',
+        studioNewWrittenModelAnswer: '',
+        studioNewWrittenMarks: 5,
+        studioGenerating: false,
+        examEvaluating: false,
+        policies: {
+          strictOwnerElaraGate: false,
+          showWordMeaningInElara: true,
+          autoSaveAnswers: true
+        }
+      };
+
+      function cloneDefaultState() {
+        try {
+          if (typeof structuredClone === 'function') {
+            return structuredClone(defaultState);
+          }
+        } catch (err) {
+          // Fallback to JSON deep copy
+        }
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            ...cloneDefaultState(),
+            ...parsed,
+            ownerPin: parsed.ownerPin || OWNER_DEFAULT_PIN,
+            policies: {
+              ...defaultState.policies,
+              ...(parsed.policies || {})
+            }
+          };
+        } catch (err) {
+          return cloneDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota errors safely
+        }
+      }
+
+      function showToast(message) {
+        state.toast = message;
+        if (toastTimer) clearTimeout(toastTimer);
+        render();
+        toastTimer = setTimeout(() => {
+          state.toast = '';
+          render();
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function applyTheme() {
+        const isDark = state.theme === 'dark';
+        document.body.className = isDark
+          ? 'bg-slate-950 text-slate-100 min-h-screen antialiased'
+          : 'bg-slate-50 text-slate-900 min-h-screen antialiased';
+      }
+
+      function generateUniqueRoomCode() {
+        const existing = new Set(state.rooms.map((r) => String(r.code)));
+        for (let i = 0; i < 500; i++) {
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          if (!existing.has(code)) return code;
+        }
+        return String(Date.now()).slice(-4);
+      }
+
+      async function callGeminiText(prompt, systemInstruction) {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+        const payload = {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }]
+        };
+        if (systemInstruction) {
+          payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+        }
+
+        const delays = [800, 1600];
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text && text.trim()) return text.trim();
+            throw new Error('Empty response');
+          } catch (err) {
+            if (attempt < delays.length) {
+              await new Promise((r) => setTimeout(r, delays[attempt]));
+            } else {
+              return null;
+            }
+          }
+        }
+        return null;
+      }
+
+      function extractComplexWords(text) {
+        const dictionary = {
+          velocity: 'বেগ (নির্দিষ্ট দিকে সরণের হার)',
+          acceleration: 'ত্বরণ (সময়ের সাথে বেগের পরিবর্তনের হার)',
+          inertia: 'জাড্য (বস্তুর নিজ অবস্থায় থাকার প্রবণতা)',
+          momentum: 'ভরবেগ (ভর ও বেগের গুণফল)',
+          mitochondria: 'মাইটোকন্ড্রিয়া (কোষের শক্তিঘর)',
+          osmosis: 'অভিস্রবণ (দ্রাবকের অণুর চলাচল)',
+          photosynthesis: 'সালোকসংশ্লেষণ (আলো থেকে খাদ্য তৈরির প্রক্রিয়া)',
+          hypothesis: 'অনুমিত সিদ্ধান্ত বা প্রকল্প',
+          equilibrium: 'সাম্যাবস্থা (ভারসাম্যের অবস্থা)',
+          algorithm: 'অ্যালগরিদম (সমস্যা সমাধানের ধাপে ধাপে নিয়ম)'
+        };
+
+        const words = String(text || '')
+          .toLowerCase()
+          .replace(/[^a-z\s-]/g, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 6);
+
+        const found = [];
+        const seen = new Set();
+        for (const w of words) {
+          if (dictionary[w] && !seen.has(w)) {
+            seen.add(w);
+            found.push(`${w} → ${dictionary[w]}`);
+          }
+        }
+
+        for (const w of words) {
+          if (found.length >= 4) break;
+          if (!seen.has(w) && w.length >= 8) {
+            seen.add(w);
+            found.push(`${w} → প্রাসঙ্গিক একাডেমিক শব্দ (বাক্যের প্রেক্ষাপটে অর্থ বুঝুন)`);
+          }
+        }
+        return found;
+      }
+
+      function buildSmartLocalElaraReply(query) {
+        const q = String(query || '').trim();
+        const lower = q.toLowerCase();
+
+        if (/^(hi|hello|hey|সালাম|আসসালামু|কেমন আছ|kemon acho)\b/i.test(lower)) {
+          return 'সালাম/হ্যালো! আমি প্রস্তুত। কোনো টপিক, PDF, বা প্রশ্ন বলুন—সংক্ষিপ্ত ও স্পষ্টভাবে উত্তর দিচ্ছি।';
+        }
+
+        if (lower.includes('motion') || lower.includes('গতি')) {
+          const line =
+            '• English: Motion is a change in an object’s position over time relative to a reference point.\n' +
+            '• বাংলা: সময়ের সাথে পারিপার্শ্বিকের সাপেক্ষে কোনো বস্তুর অবস্থানের পরিবর্তনকে গতি বলে।';
+          const words = state.policies.showWordMeaningInElara
+            ? '\n📖 Word Meaning:\n• position → অবস্থান\n• reference point → প্রসঙ্গ কাঠামো / নির্দিষ্ট বিন্দু'
+            : '';
+          return line + words;
+        }
+
+        const complex = state.policies.showWordMeaningInElara ? extractComplexWords(q) : [];
+        const wordSection = complex.length
+          ? `\n📖 Word Meaning:\n• ${complex.join('\n• ')}`
+          : '';
+
+        const core =
+          `• English: "${q}" — concise explanation: focus on the core rule first, verify with one example, then practice recall.\n` +
+          `• বাংলা: "${q}" — সংক্ষিপ্ত ব্যাখ্যা: আগে মূল নিয়ম বুঝুন, এরপর একটি উদাহরণ দিয়ে যাচাই করুন।`;
+
+        return core + wordSection;
+      }
+
+      async function sendElaraMessage() {
+        const text = String(state.elaraInput || '').trim();
+        if (!text || state.elaraLoading) return;
+
+        if (state.policies.strictOwnerElaraGate && !state.ownerUnlocked) {
+          state.showOwnerPinModal = true;
+          state.pinError = 'Elara ব্যবহার করতে আগে Owner PIN দিন।';
+          render();
+          return;
+        }
+
+        state.elaraMessages.push({ role: 'user', text });
+        state.elaraInput = '';
+        state.elaraLoading = true;
+        render();
+
+        const pdfContextNote = state.elaraPdfSummary
+          ? `\nUploaded PDF (${state.elaraPdfName}) context:\n${state.elaraPdfSummary.slice(0, 1400)}`
+          : '';
+
+        const systemPrompt =
+          'You are Elara, a sharp, concise, helpful tutor inside MeetExam. Keep replies brief, clear, and well-structured. When explaining study topics or PDFs, include concise English and Bangla points plus a short "Word Meaning" section for hard words when helpful. Do not ramble.';
+
+        const aiReply = await callGeminiText(
+          `${text}${pdfContextNote}`,
+          systemPrompt
+        );
+
+        const finalReply = aiReply || buildSmartLocalElaraReply(text);
+        state.elaraMessages.push({ role: 'assistant', text: finalReply });
+        state.elaraLoading = false;
+        saveState();
+        render();
+      }
+
+      function extractReadablePdfText(arrayBuffer) {
+        try {
+          const bytes = new Uint8Array(arrayBuffer);
+          const rawStr = new TextDecoder('latin1').decode(bytes);
+          const textChunks = [];
+
+          const parenMatches = rawStr.match(/\(([^()\\]{2,200})\)/g) || [];
+          for (const m of parenMatches) {
+            const cleaned = m
+              .slice(1, -1)
+              .replace(/\\[nrt]/g, ' ')
+              .replace(/[^\x20-\x7E\u0980-\u09FF]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (cleaned.length >= 3 && /[A-Za-z\u0980-\u09FF]/.test(cleaned)) {
+              textChunks.push(cleaned);
+            }
+          }
+
+          const joined = textChunks.join(' ').replace(/\s+/g, ' ').trim();
+          return joined.slice(0, 2500);
+        } catch (err) {
+          return '';
+        }
+      }
+
+      async function handlePdfUpload(file) {
+        if (!file) return;
+        if (state.policies.strictOwnerElaraGate && !state.ownerUnlocked) {
+          state.showOwnerPinModal = true;
+          state.pinError = 'PDF বিশ্লেষণ করতে আগে Owner PIN দিন।';
+          render();
+          return;
+        }
+
+        state.view = 'elara';
+        state.elaraPdfName = file.name;
+        state.elaraLoading = true;
+        state.elaraMessages.push({
+          role: 'user',
+          text: `📄 PDF আপলোড করা হয়েছে: ${file.name}`
+        });
+        render();
+
+        let extracted = '';
+        try {
+          const buf = await file.arrayBuffer();
+          extracted = extractReadablePdfText(buf);
+        } catch (err) {
+          extracted = '';
+        }
+
+        state.elaraPdfSummary = extracted || `File: ${file.name} (scanned/compressed PDF)`;
+
+        const aiSummary = await callGeminiText(
+          `Explain this PDF concisely in English and Bangla, and list key Word Meanings:\nFile: ${file.name}\nExtracted text: ${extracted || 'No plain text stream found; provide helpful study guidance for this PDF topic.'}`,
+          'You are Elara. Summarize PDF content concisely in English and Bangla with a brief Word Meaning section.'
+        );
+
+        let reply = aiSummary;
+        if (!reply) {
+          const previewText = extracted
+            ? extracted.slice(0, 260) + (extracted.length > 260 ? '...' : '')
+            : 'এই PDF-এ সরাসরি প্লেইন টেক্সট কম বা কমপ্রেসড আছে।';
+          const words = extractComplexWords(extracted || file.name);
+          reply =
+            `📄 ${file.name}\n` +
+            `• English Summary: ${previewText}\n` +
+            `• বাংলা সারসংক্ষেপ: ফাইলটি (${file.name}) লোড হয়েছে। মূল ধারণাগুলো সংক্ষেপে পড়ে গুরুত্বপূর্ণ শব্দার্থ নোট করুন।\n` +
+            (words.length ? `📖 Word Meaning:\n• ${words.join('\n• ')}` : '');
+        }
+
+        state.elaraMessages.push({ role: 'assistant', text: reply });
+        state.elaraLoading = false;
+        saveState();
+        render();
+      }
+
+      function buildLocalMcqs(topic, command, count) {
+        const safeCount = Math.max(1, Math.min(10, Number(count) || 4));
+        const cleanTopic = String(topic || 'General Concept').trim();
+        const items = [];
+
+        for (let i = 1; i <= safeCount; i++) {
+          items.push({
+            id: `mcq_${Date.now()}_${i}`,
+            type: 'mcq',
+            marks: 1,
+            question: `${cleanTopic} — Question ${i}: Which statement best describes a key aspect of ${cleanTopic}? (${cleanTopic} বিষয়ে কোনটি সঠিক?)`,
+            options: [
+              `Core principle of ${cleanTopic} (${cleanTopic}-এর মূল নীতি)`,
+              `Unrelated random assumption (অপ্রাসঙ্গিক ধারণা)`,
+              `Opposite of standard definition (বিপরীত সংজ্ঞা)`,
+              `None of the above (কোনোটিই নয়)`
+            ],
+            correctIndex: 0,
+            explanationEn: `Option A captures the core concept of ${cleanTopic}. ${command ? `Note: ${command}` : ''}`.trim(),
+            explanationBn: `প্রথম অপশনটি ${cleanTopic}-এর মূল ধারণাকে সঠিকভাবে তুলে ধরে।`
+          });
+        }
+        return items;
+      }
+
+      function addManualMcqToDraft() {
+        const qText = String(state.studioNewMcqQuestion || '').trim();
+        const opts = (state.studioNewMcqOptions || []).map((o) => String(o || '').trim());
+        const cleanOpts = opts.filter(Boolean);
+        if (!qText || cleanOpts.length < 2) {
+          showToast('MCQ প্রশ্ন এবং অন্তত ২টি অপশন দিন');
+          return;
+        }
+        const safeOptions = [
+          opts[0] || 'Option A',
+          opts[1] || 'Option B',
+          opts[2] || 'Option C',
+          opts[3] || 'Option D'
+        ];
+        const correctIdx = Math.max(0, Math.min(3, Number(state.studioNewMcqCorrectIndex) || 0));
+        const marks = Math.max(1, Math.min(20, Number(state.studioNewMcqMarks) || 1));
+
+        state.studioDraftQuestions.push({
+          id: `manual_mcq_${Date.now()}_${state.studioDraftQuestions.length + 1}`,
+          type: 'mcq',
+          marks,
+          question: qText,
+          options: safeOptions,
+          correctIndex: correctIdx,
+          explanationEn: `Correct answer is ${safeOptions[correctIdx]}.`,
+          explanationBn: `সঠিক উত্তর হলো: ${safeOptions[correctIdx]}।`
+        });
+
+        state.studioNewMcqQuestion = '';
+        state.studioNewMcqOptions = ['', '', '', ''];
+        state.studioNewMcqCorrectIndex = 0;
+        state.studioNewMcqMarks = 1;
+        saveState();
+        showToast('MCQ ড্রাফটে যুক্ত হয়েছে');
+      }
+
+      function addWrittenQuestionToDraft() {
+        const wQ = String(state.studioNewWrittenQuestion || '').trim();
+        const wModel = String(state.studioNewWrittenModelAnswer || '').trim();
+        const wMarks = Math.max(1, Math.min(50, Number(state.studioNewWrittenMarks) || 5));
+
+        if (!wQ || !wModel) {
+          showToast('Written প্রশ্ন এবং Model Answer দুটোই দিন');
+          return;
+        }
+
+        state.studioDraftWritten.push({
+          id: `written_${Date.now()}_${state.studioDraftWritten.length + 1}`,
+          type: 'written',
+          question: wQ,
+          modelAnswer: wModel,
+          marks: wMarks
+        });
+
+        state.studioNewWrittenQuestion = '';
+        state.studioNewWrittenModelAnswer = '';
+        state.studioNewWrittenMarks = 5;
+        saveState();
+        showToast('Written প্রশ্ন ও Model Answer যুক্ত হয়েছে');
+      }
+
+      function removeDraftWritten(id) {
+        state.studioDraftWritten = state.studioDraftWritten.filter((w) => w.id !== id);
+        saveState();
+        render();
+      }
+
+      function evaluateWrittenFallback(studentAns, modelAns, maxMarks) {
+        const sClean = String(studentAns || '').trim();
+        const mClean = String(modelAns || '').trim();
+        if (!sClean) {
+          return {
+            score: 0,
+            maxMarks,
+            feedback: 'উত্তর লেখা হয়নি। Model Answer অনুযায়ী মূল পয়েন্টগুলো লিখুন।'
+          };
+        }
+
+        const tokenize = (str) =>
+          str
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+            .split(/\s+/)
+            .filter((t) => t.length >= 3);
+
+        const modelTokens = Array.from(new Set(tokenize(mClean)));
+        const studentSet = new Set(tokenize(sClean));
+
+        if (modelTokens.length === 0) {
+          const partial = Math.min(maxMarks, Math.max(1, Math.round(maxMarks * 0.6)));
+          return {
+            score: partial,
+            maxMarks,
+            feedback: `উত্তরের মূল ধারণা পাওয়া গেছে (${partial}/${maxMarks} নম্বর)।`
+          };
+        }
+
+        let matched = 0;
+        for (const tok of modelTokens) {
+          if (studentSet.has(tok)) matched += 1;
+        }
+        const ratio = Math.min(1, matched / Math.max(1, Math.min(modelTokens.length, 10)));
+        const lengthBonus = sClean.length >= Math.min(60, mClean.length * 0.35) ? 0.12 : 0;
+        const finalRatio = Math.min(1, ratio * 0.88 + lengthBonus);
+        const score = Math.max(
+          sClean.length > 4 ? 1 : 0,
+          Math.min(maxMarks, Math.round(finalRatio * maxMarks * 10) / 10)
+        );
+
+        return {
+          score,
+          maxMarks,
+          feedback: `Model Answer-এর সাথে মূল পয়েন্ট মিলিয়ে ${score}/${maxMarks} নম্বর দেওয়া হয়েছে।`
+        };
+      }
+
+      async function evaluateSingleWrittenWithAi(wq, studentAnswer) {
+        const maxMarks = Number(wq.marks) || 5;
+        const cleanStudent = String(studentAnswer || '').trim();
+        if (!cleanStudent) {
+          return {
+            score: 0,
+            maxMarks,
+            feedback: 'কোনো উত্তর লেখা হয়নি (0 নম্বর)।'
+          };
+        }
+
+        const prompt =
+          `Grade this student's written exam answer strictly against the Model Answer.\n` +
+          `Question: ${wq.question}\n` +
+          `Model Answer: ${wq.modelAnswer}\n` +
+          `Student Answer: ${cleanStudent}\n` +
+          `Maximum Marks: ${maxMarks}\n` +
+          `Return ONLY valid JSON: {"score": number between 0 and ${maxMarks}, "feedback": "concise helpful feedback in Bangla/English"}`;
+
+        const aiText = await callGeminiText(
+          prompt,
+          'You are a fair, accurate exam grader. Compare student answer with model answer and return strictly valid JSON.'
+        );
+
+        if (aiText) {
+          try {
+            const match = aiText.match(/\{[\s\S]*\}/);
+            const parsed = JSON.parse(match ? match[0] : aiText);
+            if (typeof parsed.score === 'number' && !Number.isNaN(parsed.score)) {
+              const clamped = Math.max(0, Math.min(maxMarks, Math.round(parsed.score * 10) / 10));
+              return {
+                score: clamped,
+                maxMarks,
+                feedback: String(parsed.feedback || 'Model Answer অনুযায়ী মূল্যায়ন করা হয়েছে।')
+              };
+            }
+          } catch (err) {
+            // Fall through to local semantic evaluation
+          }
+        }
+
+        return evaluateWrittenFallback(cleanStudent, wq.modelAnswer, maxMarks);
+      }
+
+      async function submitFullExam() {
+        const room = getActiveRoom();
+        if (!room || state.examEvaluating) return;
+
+        syncInputsFromDom();
+        state.examEvaluating = true;
+        render();
+
+        let mcqScore = 0;
+        let mcqTotal = 0;
+        for (const q of room.questions || []) {
+          const qMarks = Number(q.marks) || 1;
+          mcqTotal += qMarks;
+          if (state.examAnswers[q.id] === q.correctIndex) {
+            mcqScore += qMarks;
+          }
+        }
+
+        const writtenList = room.writtenQuestions || [];
+        let writtenTotal = 0;
+        let rawWrittenScore = 0;
+        const evaluations = {};
+
+        for (const wq of writtenList) {
+          const wMarks = Number(wq.marks) || 5;
+          writtenTotal += wMarks;
+          const studentAns = state.writtenAnswers[wq.id] || '';
+          const graded = await evaluateSingleWrittenWithAi(wq, studentAns);
+          evaluations[wq.id] = graded;
+          rawWrittenScore += Number(graded.score) || 0;
+        }
+
+        const writtenScore = Math.round(rawWrittenScore * 10) / 10;
+        const totalScore = Math.round((mcqScore + writtenScore) * 10) / 10;
+        const totalMarks = mcqTotal + writtenTotal;
+
+        const recordedMistakes = [];
+        for (const q of room.questions || []) {
+          if (state.examAnswers[q.id] !== q.correctIndex) {
+            recordedMistakes.push({
+              id: `m_${room.code}_${q.id}_${Date.now()}`,
+              roomTitle: room.title,
+              topic: room.topic || room.title,
+              question: q.question,
+              yourAnswer:
+                typeof state.examAnswers[q.id] === 'number'
+                  ? q.options[state.examAnswers[q.id]] || 'Not answered'
+                  : 'Not answered',
+              correctAnswer: q.options[q.correctIndex] || '',
+              tip: q.explanationBn || q.explanationEn || 'মূল ধারণাটি আবার ঝালিয়ে নিন।'
+            });
+          }
+        }
+        for (const wq of writtenList) {
+          const ev = evaluations[wq.id];
+          if (ev && Number(ev.score) < Number(wq.marks || 5)) {
+            recordedMistakes.push({
+              id: `mw_${room.code}_${wq.id}_${Date.now()}`,
+              roomTitle: room.title,
+              topic: room.topic || room.title,
+              question: wq.question,
+              yourAnswer: state.writtenAnswers[wq.id] || 'উত্তর লেখা হয়নি',
+              correctAnswer: wq.modelAnswer,
+              tip: ev.feedback || 'Model Answer-এর মূল পয়েন্টগুলো আবার পড়ুন।'
+            });
+          }
+        }
+        if (recordedMistakes.length > 0) {
+          const existingKeys = new Set(
+            (state.mistakeNotebook || []).map((m) => `${m.roomTitle}::${m.question}`)
+          );
+          const freshOnes = recordedMistakes.filter(
+            (m) => !existingKeys.has(`${m.roomTitle}::${m.question}`)
+          );
+          state.mistakeNotebook = [...freshOnes, ...(state.mistakeNotebook || [])].slice(0, 40);
+        }
+
+        state.writtenEvaluations = evaluations;
+        state.examScore = {
+          mcqScore,
+          mcqTotal,
+          writtenScore,
+          writtenTotal,
+          score: totalScore,
+          total: totalMarks
+        };
+        state.examSubmitted = true;
+        state.examEvaluating = false;
+        saveState();
+        render();
+      }
+
+      async function generateAutoMcqs() {
+        if (!state.ownerUnlocked) {
+          state.showOwnerPinModal = true;
+          state.pinError = 'MCQ তৈরি করতে আগে Owner PIN দিন।';
+          render();
+          return;
+        }
+
+        const topic = String(state.studioTopic || '').trim() || 'General Science';
+        const command = String(state.studioCommand || '').trim();
+        const count = Math.max(1, Math.min(10, Number(state.studioMcqCount) || 4));
+
+        state.studioGenerating = true;
+        render();
+
+        const prompt =
+          `Generate ${count} multiple-choice questions on topic "${topic}".` +
+          (command ? ` Extra instruction: ${command}.` : '') +
+          ` Return ONLY a valid JSON array with objects having keys: "question", "options" (array of 4 strings), "correctIndex" (0-3), "explanationEn", "explanationBn".`;
+
+        const rawAi = await callGeminiText(
+          prompt,
+          'You are an exam question generator. Return strictly valid JSON array without markdown code fences.'
+        );
+
+        let parsedMcqs = null;
+        if (rawAi) {
+          try {
+            const jsonMatch = rawAi.match(/\[[\s\S]*\]/);
+            const candidateJson = jsonMatch ? jsonMatch[0] : rawAi;
+            const arr = JSON.parse(candidateJson);
+            if (Array.isArray(arr) && arr.length > 0) {
+              parsedMcqs = arr.slice(0, count).map((item, idx) => ({
+                id: `ai_mcq_${Date.now()}_${idx}`,
+                question: String(item.question || `${topic} Question ${idx + 1}`),
+                options: Array.isArray(item.options) && item.options.length >= 2
+                  ? item.options.slice(0, 4).map(String)
+                  : ['Option A', 'Option B', 'Option C', 'Option D'],
+                correctIndex: Math.max(0, Math.min(3, Number(item.correctIndex) || 0)),
+                explanationEn: String(item.explanationEn || 'Review the core concept.'),
+                explanationBn: String(item.explanationBn || 'মূল ধারণাটি ভালোভাবে বুঝুন।')
+              }));
+            }
+          } catch (err) {
+            parsedMcqs = null;
+          }
+        }
+
+        state.studioDraftQuestions = parsedMcqs || buildLocalMcqs(topic, command, count);
+        state.studioGenerating = false;
+        saveState();
+        showToast(`${state.studioDraftQuestions.length}টি MCQ তৈরি হয়েছে`);
+      }
+
+      function createExamRoomFromStudio() {
+        if (!state.ownerUnlocked) {
+          state.showOwnerPinModal = true;
+          state.pinError = 'রুম তৈরি করতে আগে Owner PIN দিন।';
+          render();
+          return;
+        }
+
+        const questions =
+          state.studioDraftQuestions.length > 0
+            ? state.studioDraftQuestions
+            : buildLocalMcqs(state.studioTopic, state.studioCommand, state.studioMcqCount);
+
+        const writtenQuestions =
+          state.studioDraftWritten.length > 0
+            ? state.studioDraftWritten.map((w) => ({ ...w }))
+            : [];
+
+        const code = generateUniqueRoomCode();
+        const title =
+          String(state.studioRoomTitle || '').trim() ||
+          `${state.studioTopic || 'Exam'} — Auto Quiz`;
+
+        const newRoom = {
+          code,
+          title,
+          topic: String(state.studioTopic || 'General').trim(),
+          durationMin: Math.max(5, Math.min(180, Number(state.studioDurationMin) || 20)),
+          questions,
+          writtenQuestions
+        };
+
+        state.rooms.unshift(newRoom);
+        state.activeRoomCode = code;
+        state.lobbyCodeInput = code;
+        state.examAnswers = {};
+        state.writtenAnswers = {};
+        state.writtenEvaluations = {};
+        state.examSubmitted = false;
+        state.examScore = null;
+        saveState();
+        showToast(`নতুন এক্সাম রুম তৈরি হয়েছে • Code: ${code}`);
+      }
+
+      function verifyOwnerPin(rawPin) {
+        const entered = String(rawPin || '').trim();
+        const expected = String(state.ownerPin || OWNER_DEFAULT_PIN).trim();
+        if (entered === expected) {
+          state.ownerUnlocked = true;
+          state.showOwnerPinModal = false;
+          state.pinError = '';
+          saveState();
+          showToast('Owner Mode আনলক হয়েছে');
+        } else {
+          state.ownerUnlocked = false;
+          state.pinError = 'PIN সঠিক নয়। আবার চেষ্টা করুন।';
+          render();
+        }
+      }
+
+      function getActiveRoom() {
+        if (!state.verifiedRoomCode) return null;
+        return (
+          state.rooms.find((r) => String(r.code) === String(state.verifiedRoomCode)) ||
+          null
+        );
+      }
+
+      function renderTopperMascotSvg(sizeClass = 'w-11 h-11') {
+        return `
+          <svg viewBox="0 0 64 64" class="${sizeClass}" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="topperGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3B82F6"/>
+                <stop offset="100%" stop-color="#7C3AED"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#topperGrad)"/>
+            <circle cx="32" cy="36" r="16.5" fill="#FFFFFF"/>
+            <circle cx="26.5" cy="34.5" r="2.4" fill="#1E293B"/>
+            <circle cx="37.5" cy="34.5" r="2.4" fill="#1E293B"/>
+            <circle cx="27.2" cy="33.7" r="0.8" fill="#FFFFFF"/>
+            <circle cx="38.2" cy="33.7" r="0.8" fill="#FFFFFF"/>
+            <ellipse cx="21.5" cy="38.2" rx="3.4" ry="2" fill="#FDA4AF" opacity="0.85"/>
+            <ellipse cx="42.5" cy="38.2" rx="3.4" ry="2" fill="#FDA4AF" opacity="0.85"/>
+            <path d="M27.5 39.5C29.3 42.2 34.7 42.2 36.5 39.5" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M16 18.5L32 12L48 18.5L32 25L16 18.5Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M45 19.5V27.5" stroke="#EAB308" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="45" cy="28.5" r="2.2" fill="#FACC15"/>
+          </svg>
+        `;
+      }
+
+      function renderHeader() {
+        const isDark = state.theme === 'dark';
+        const barClass = isDark
+          ? 'bg-slate-900/95 border-slate-800 text-slate-100'
+          : 'bg-white/95 border-slate-200 text-slate-900';
+
+        const navBtn = (targetView, label) => {
+          const active = state.view === targetView;
+          return `
+            <button
+              type="button"
+              data-action="nav"
+              data-view="${targetView}"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition ${
+                active
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : isDark
+                  ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }"
+            >${label}</button>
+          `;
+        };
+
+        const examLocked = !getActiveRoom();
+        const examActive = state.view === 'exam';
+        const ownerLabel = state.ownerUnlocked
+          ? `${escapeHtml(state.ownerAvatar)} Owner Studio`
+          : 'Owner Studio 🔒';
+
+        return `
+          <header class="sticky top-0 z-30 border-b backdrop-blur-md transition ${barClass}">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-sm shrink-0">
+                  ${renderTopperMascotSvg('w-12 h-12')}
+                </div>
+                <div>
+                  <div class="font-bold text-base sm:text-lg leading-tight tracking-tight">Topper</div>
+                  <div class="text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}">Smart Exam &amp; Elara</div>
+                </div>
+              </div>
+
+              <nav class="flex flex-wrap items-center gap-2">
+                ${navBtn('lobby', 'Exam Lobby')}
+                <button
+                  type="button"
+                  data-action="nav"
+                  data-view="exam"
+                  class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition ${
+                    examActive
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : examLocked
+                      ? isDark
+                        ? 'bg-slate-800/70 text-slate-400 border border-slate-700/80'
+                        : 'bg-slate-100 text-slate-500 border border-slate-200'
+                      : isDark
+                      ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }"
+                >${examLocked ? 'Exam Room 🔒' : 'Exam Room'}</button>
+                ${navBtn('elara', 'Elara')}
+                <button
+                  type="button"
+                  data-action="open-studio"
+                  class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition ${
+                    state.view === 'studio'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : isDark
+                      ? 'bg-slate-800 text-emerald-300 hover:bg-slate-700'
+                      : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  }"
+                >${ownerLabel}</button>
+                <button
+                  type="button"
+                  data-action="toggle-settings"
+                  class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition ${
+                    isDark
+                      ? 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }"
+                >Settings</button>
+              </nav>
+            </div>
+          </header>
+        `;
+      }
+
+      function renderLobby() {
+        const isDark = state.theme === 'dark';
+        const cardClass = isDark
+          ? 'bg-slate-900 border-slate-800'
+          : 'bg-white border-slate-200';
+        const inputClass = isDark
+          ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-400'
+          : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400';
+
+        return `
+          <section class="max-w-3xl mx-auto w-full px-4 py-8">
+            <div class="rounded-3xl border p-6 sm:p-8 shadow-sm ${cardClass}">
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Exam Lobby</h1>
+              <p class="mt-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}">
+                আপনার Room Code ও নাম দিয়ে পরীক্ষায় প্রবেশ করুন।
+              </p>
+
+              <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wide mb-1.5 ${
+                    isDark ? 'text-slate-300' : 'text-slate-700'
+                  }">Student Name</label>
+                  <input
+                    id="lobby-name-input"
+                    type="text"
+                    value="${escapeHtml(state.studentName)}"
+                    placeholder="আপনার নাম লিখুন"
+                    class="w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${inputClass}"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wide mb-1.5 ${
+                    isDark ? 'text-slate-300' : 'text-slate-700'
+                  }">Room Code</label>
+                  <input
+                    id="lobby-code-input"
+                    type="text"
+                    value="${escapeHtml(state.lobbyCodeInput)}"
+                    placeholder="যেমন: 1042"
+                    class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500 ${inputClass}"
+                  />
+                </div>
+              </div>
+
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  data-action="join-room"
+                  class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
+                >Enter Exam Room</button>
+                <button
+                  type="button"
+                  data-action="nav"
+                  data-view="elara"
+                  class="px-4 py-2.5 rounded-xl text-sm font-medium transition ${
+                    isDark
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }"
+                >Open Elara</button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderExamRoom() {
+        const room = getActiveRoom();
+        const isDark = state.theme === 'dark';
+        const cardClass = isDark
+          ? 'bg-slate-900 border-slate-800'
+          : 'bg-white border-slate-200';
+        const inputClass = isDark
+          ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-400'
+          : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400';
+
+        if (!room) {
+          return `
+            <section class="max-w-2xl mx-auto w-full px-4 py-10">
+              <div class="rounded-3xl border p-6 sm:p-8 text-center shadow-sm ${cardClass} space-y-4">
+                <div class="mx-auto w-14 h-14 rounded-2xl overflow-hidden shadow-xs">
+                  ${renderTopperMascotSvg('w-14 h-14')}
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold">Exam Room Locked 🔒</h1>
+                <p class="text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}">
+                  ডিরেক্ট ক্লিকে পরীক্ষায় প্রবেশ করা যাবে না। নির্দিষ্ট পরীক্ষা দিতে <strong>Exam Lobby</strong>-তে গিয়ে সঠিক <strong>Room Code</strong> দিন।
+                </p>
+                <div class="pt-2">
+                  <button
+                    type="button"
+                    data-action="nav"
+                    data-view="lobby"
+                    class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm"
+                  >Go to Exam Lobby &amp; Enter Code</button>
+                </div>
+              </div>
+            </section>
+          `;
+        }
+
+        const writtenQuestions = room.writtenQuestions || [];
+        const flaggedCount = Object.values(state.reviewLaterIds || {}).filter(Boolean).length;
+        const pct =
+          state.examSubmitted && state.examScore && state.examScore.total > 0
+            ? Math.round((state.examScore.score / state.examScore.total) * 100)
+            : 0;
+        const elaraPostNote =
+          pct >= 80
+            ? 'দারুণ করেছেন! মূল ধারণাগুলো খুব ভালোভাবে ধরে রেখেছেন—এভাবেই ধারাবাহিক থাকুন।'
+            : pct >= 50
+            ? 'ভালো চেষ্টা হয়েছে! Mistake Notebook থেকে যে জায়গাগুলোতে নম্বর কমেছে, সেগুলো একবার দেখে নিন।'
+            : 'চিন্তার কিছু নেই—পরীক্ষা শেখারই একটি ধাপ। নিচের ভুল ও Model Answer গুলো শান্ত মনে বুঝে নিন।';
+
+        return `
+          <section class="max-w-4xl mx-auto w-full px-4 py-8 space-y-6">
+            <div class="rounded-3xl border p-6 shadow-sm ${cardClass} flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                  Room #${escapeHtml(room.code)} • ${escapeHtml(String(room.durationMin))} Min • MCQ + Written
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold mt-1">${escapeHtml(room.title)}</h1>
+                <p class="text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}">
+                  Student: ${escapeHtml(state.studentName || 'Guest Student')} • Flagged for Review: ${flaggedCount}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-action="nav"
+                data-view="lobby"
+                class="px-3.5 py-2 rounded-xl text-xs font-medium ${
+                  isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
+                }"
+              >Back to Lobby</button>
+            </div>
+
+            ${
+              !state.examSubmitted
+                ? `
+                  <div class="rounded-2xl border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 ${
+                    isDark
+                      ? 'bg-indigo-950/30 border-indigo-900/60 text-indigo-100'
+                      : 'bg-indigo-50/80 border-indigo-100 text-indigo-900'
+                  }">
+                    <div class="text-xs sm:text-sm leading-relaxed">
+                      <strong>Elara Warm-Up:</strong> তাড়াহুড়ো নয়, শান্ত মনে প্রতিটি প্রশ্ন পড়ুন। কোনো প্রশ্ন নিয়ে দ্বিধা থাকলে <strong>Review Later</strong> মার্ক করে রাখুন।
+                    </div>
+                    <span class="text-xs font-semibold px-3 py-1 rounded-full ${
+                      isDark ? 'bg-indigo-900/70 text-indigo-200' : 'bg-white text-indigo-700'
+                    }">Auto-Save Active</span>
+                  </div>
+                `
+                : `
+                  <div class="rounded-3xl border p-6 shadow-sm ${cardClass} space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-600">Result Summary Card</div>
+                        <h2 class="text-xl font-bold mt-0.5">
+                          ${escapeHtml(String(state.examScore?.score ?? 0))} / ${escapeHtml(String(state.examScore?.total ?? 0))} (${pct}%)
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        data-action="copy-result-card"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+                      >Copy Result Card</button>
+                    </div>
+                    <p class="text-xs sm:text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-700'}">
+                      <strong>Elara Note:</strong> ${escapeHtml(elaraPostNote)}
+                    </p>
+                  </div>
+                `
+            }
+
+            <div class="space-y-4">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-indigo-600">Part 1: MCQ Questions</h2>
+              ${room.questions
+                .map((q, qIdx) => {
+                  const selected = state.examAnswers[q.id];
+                  const isFlagged = Boolean(state.reviewLaterIds && state.reviewLaterIds[q.id]);
+                  return `
+                    <div class="rounded-2xl border p-5 shadow-sm ${cardClass}">
+                      <div class="font-semibold text-sm sm:text-base flex items-start justify-between gap-2">
+                        <span>${qIdx + 1}. ${escapeHtml(q.question)}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            data-action="toggle-review-later"
+                            data-qid="${escapeHtml(q.id)}"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                              isFlagged
+                                ? 'border-amber-500 bg-amber-500/15 text-amber-500'
+                                : isDark
+                                ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }"
+                          >${isFlagged ? '★ Review Later' : '☆ Review Later'}</button>
+                          <span class="text-xs font-semibold text-indigo-600">[${Number(q.marks) || 1} Mark]</span>
+                        </div>
+                      </div>
+                      <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${q.options
+                          .map((opt, optIdx) => {
+                            const isPicked = selected === optIdx;
+                            return `
+                              <button
+                                type="button"
+                                data-action="select-option"
+                                data-qid="${escapeHtml(q.id)}"
+                                data-oidx="${optIdx}"
+                                class="text-left px-3.5 py-2.5 rounded-xl border text-sm transition ${
+                                  isPicked
+                                    ? 'border-indigo-600 bg-indigo-600/10 text-indigo-600 font-semibold'
+                                    : isDark
+                                    ? 'border-slate-700 bg-slate-800/60 hover:bg-slate-800'
+                                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                                }"
+                              >${escapeHtml(opt)}</button>
+                            `;
+                          })
+                          .join('')}
+                      </div>
+                      ${
+                        state.examSubmitted
+                          ? `
+                            <div class="mt-3 pt-3 border-t text-xs ${
+                              isDark ? 'border-slate-800 text-slate-300' : 'border-slate-200 text-slate-600'
+                            }">
+                              <div><strong>Correct Answer:</strong> ${escapeHtml(q.options[q.correctIndex] || '')}</div>
+                              <div class="mt-1">${escapeHtml(q.explanationEn || '')}</div>
+                              <div class="mt-0.5">${escapeHtml(q.explanationBn || '')}</div>
+                            </div>
+                          `
+                          : ''
+                      }
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+
+            ${
+              writtenQuestions.length > 0
+                ? `
+                  <div class="space-y-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-600">Part 2: Written Questions (AI Graded against Model Answer)</h2>
+                    ${writtenQuestions
+                      .map((wq, wIdx) => {
+                        const ansVal = state.writtenAnswers[wq.id] || '';
+                        const evalData = state.writtenEvaluations[wq.id];
+                        const isFlagged = Boolean(state.reviewLaterIds && state.reviewLaterIds[wq.id]);
+                        return `
+                          <div class="rounded-2xl border p-5 shadow-sm ${cardClass}">
+                            <div class="font-semibold text-sm sm:text-base flex items-start justify-between gap-2">
+                              <span>W${wIdx + 1}. ${escapeHtml(wq.question)}</span>
+                              <div class="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  data-action="toggle-review-later"
+                                  data-qid="${escapeHtml(wq.id)}"
+                                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                                    isFlagged
+                                      ? 'border-amber-500 bg-amber-500/15 text-amber-500'
+                                      : isDark
+                                      ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                                      : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                                  }"
+                                >${isFlagged ? '★ Review Later' : '☆ Review Later'}</button>
+                                <span class="text-xs font-semibold text-emerald-600">[${Number(wq.marks) || 5} Marks]</span>
+                              </div>
+                            </div>
+                            <textarea
+                              data-written-qid="${escapeHtml(wq.id)}"
+                              rows="4"
+                              ${state.examSubmitted ? 'disabled' : ''}
+                              placeholder="এখানে আপনার লিখিত উত্তর লিখুন..."
+                              class="mt-3 w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-emerald-500 ${inputClass}"
+                            >${escapeHtml(ansVal)}</textarea>
+                            ${
+                              state.examSubmitted && evalData
+                                ? `
+                                  <div class="mt-3 pt-3 border-t text-xs space-y-1.5 ${
+                                    isDark ? 'border-slate-800 text-slate-300' : 'border-slate-200 text-slate-700'
+                                  }">
+                                    <div class="font-bold text-emerald-600">
+                                      AI Marks: ${escapeHtml(String(evalData.score))} / ${escapeHtml(String(evalData.maxMarks))}
+                                    </div>
+                                    <div><strong>AI Feedback:</strong> ${escapeHtml(evalData.feedback)}</div>
+                                    <div class="p-2.5 rounded-xl ${
+                                      isDark ? 'bg-slate-800/80' : 'bg-slate-100'
+                                    }">
+                                      <strong>Model Answer:</strong> ${escapeHtml(wq.modelAnswer)}
+                                    </div>
+                                  </div>
+                                `
+                                : ''
+                            }
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                `
+                : ''
+            }
+
+            <div class="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4 ${cardClass}">
+              <div>
+                ${
+                  state.examSubmitted && state.examScore
+                    ? `
+                      <div class="text-base font-bold text-emerald-600">
+                        Total Score: ${escapeHtml(String(state.examScore.score))} / ${escapeHtml(String(state.examScore.total))}
+                      </div>
+                      <div class="text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}">
+                        MCQ: ${escapeHtml(String(state.examScore.mcqScore))}/${escapeHtml(String(state.examScore.mcqTotal))} • Written (AI): ${escapeHtml(String(state.examScore.writtenScore))}/${escapeHtml(String(state.examScore.writtenTotal))}
+                      </div>
+                    `
+                    : `<div class="text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}">MCQ ও Written উত্তর দিয়ে Submit করুন—AI Model Answer অনুযায়ী নম্বর দেবে।</div>`
+                }
+              </div>
+              <div class="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  data-action="submit-exam"
+                  ${state.examEvaluating ? 'disabled' : ''}
+                  class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold transition"
+                >${state.examEvaluating ? 'AI Grading...' : 'Submit & AI Grade'}</button>
+                <button
+                  type="button"
+                  data-action="reset-exam"
+                  class="px-4 py-2.5 rounded-xl text-sm font-medium ${
+                    isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-700'
+                  }"
+                >Reset</button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderElaraView() {
+        const isDark = state.theme === 'dark';
+        const cardClass = isDark
+          ? 'bg-slate-900 border-slate-800'
+          : 'bg-white border-slate-200';
+        const inputClass = isDark
+          ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-400'
+          : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400';
+
+        const lockedByOwner = state.policies.strictOwnerElaraGate && !state.ownerUnlocked;
+
+        return `
+          <section class="max-w-4xl mx-auto w-full px-4 py-8 flex-1 flex flex-col gap-6">
+            <div class="rounded-3xl border p-5 sm:p-6 shadow-sm flex-1 flex flex-col ${cardClass}">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${
+                isDark ? 'border-slate-800' : 'border-slate-200'
+              }">
+                <div>
+                  <h1 class="text-xl font-bold flex items-center gap-2">
+                    <span>${escapeHtml(state.ownerAvatar)}</span>
+                    <span>Elara</span>
+                  </h1>
+                  <p class="text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}">
+                    ${
+                      lockedByOwner
+                        ? 'Owner Lock সক্রিয় — ব্যবহার করতে Owner PIN দিন।'
+                        : 'সংক্ষিপ্ত উত্তর • English + বাংলা • Word Meaning • PDF Explainer'
+                    }
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <input id="elara-pdf-input" type="file" accept="application/pdf,.pdf" class="hidden" />
+                  <button
+                    type="button"
+                    data-action="trigger-pdf-picker"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                  >📄 PDF</button>
+                  ${
+                    lockedByOwner
+                      ? `<button type="button" data-action="open-owner-modal" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Unlock Owner</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <div class="flex-1 overflow-y-auto py-4 space-y-3 min-h-[240px]">
+                ${(state.elaraMessages || [])
+                  .map((m) => {
+                    const isUser = m.role === 'user';
+                    return `
+                      <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-line leading-relaxed ${
+                          isUser
+                            ? 'bg-indigo-600 text-white'
+                            : isDark
+                            ? 'bg-slate-800 text-slate-100'
+                            : 'bg-slate-100 text-slate-900'
+                        }">${escapeHtml(m.text)}</div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+                ${
+                  state.elaraLoading
+                    ? `<div class="text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}">Elara ভাবছে...</div>`
+                    : ''
+                }
+              </div>
+
+              <div class="pt-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'} flex items-center gap-2">
+                <input
+                  id="elara-chat-input"
+                  type="text"
+                  value="${escapeHtml(state.elaraInput)}"
+                  placeholder="${
+                    lockedByOwner
+                      ? 'আগে Owner PIN দিয়ে আনলক করুন...'
+                      : 'লিখে Enter চাপুন...'
+                  }"
+                  class="flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${inputClass}"
+                />
+              </div>
+            </div>
+
+            ${
+              state.mistakeNotebook && state.mistakeNotebook.length > 0
+                ? `
+                  <div class="rounded-3xl border p-6 shadow-sm ${cardClass} space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <h2 class="text-base font-bold">Mistake Notebook (${state.mistakeNotebook.length})</h2>
+                      <button
+                        type="button"
+                        data-action="clear-mistakes"
+                        class="text-xs font-semibold text-rose-500 hover:underline"
+                      >Clear List</button>
+                    </div>
+                    <div class="space-y-2.5">
+                      ${state.mistakeNotebook
+                        .slice(0, 6)
+                        .map(
+                          (item) => `
+                            <div class="rounded-2xl border p-3.5 text-xs space-y-1 ${
+                              isDark ? 'border-slate-800 bg-slate-800/50' : 'border-slate-200 bg-slate-50'
+                            }">
+                              <div class="font-semibold text-sm">${escapeHtml(item.question)}</div>
+                              <div class="${isDark ? 'text-slate-300' : 'text-slate-700'}">
+                                <strong>Right / Model:</strong> ${escapeHtml(item.correctAnswer)}
+                              </div>
+                              <div class="text-indigo-500"><strong>Tip:</strong> ${escapeHtml(item.tip)}</div>
+                            </div>
+                          `
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+          </section>
+        `;
+      }
+
+      function renderOwnerStudio() {
+        const isDark = state.theme === 'dark';
+        const cardClass = isDark
+          ? 'bg-slate-900 border-slate-800'
+          : 'bg-white border-slate-200';
+        const inputClass = isDark
+          ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-400'
+          : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400';
+
+        if (!state.ownerUnlocked) {
+          return `
+            <section class="max-w-xl mx-auto w-full px-4 py-10">
+              <div class="rounded-3xl border p-6 sm:p-8 text-center shadow-sm ${cardClass}">
+                <h1 class="text-xl font-bold">Owner Studio Locked</h1>
+                <p class="mt-2 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}">
+                  Owner Studio এবং Auto MCQ Generator ব্যবহার করতে PIN দিয়ে আনলক করুন।
+                </p>
+                <button
+                  type="button"
+                  data-action="open-owner-modal"
+                  class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold"
+                >Enter Owner PIN</button>
+              </div>
+            </section>
+          `;
+        }
+
+        return `
+          <section class="max-w-5xl mx-auto w-full px-4 py-8 space-y-6">
+            <div class="rounded-3xl border p-6 shadow-sm ${cardClass} flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 class="text-2xl font-bold">Owner Studio — Create Room &amp; Auto MCQ</h1>
+                <p class="text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}">
+                  শুধুমাত্র Owner নিয়ন্ত্রণ • Topic ও Command দিয়ে অটো MCQ তৈরি করে Room সেট করুন।
+                </p>
+              </div>
+              <button
+                type="button"
+                data-action="lock-owner"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
+              >Lock Owner</button>
+            </div>
+
+            <div class="rounded-3xl border p-6 shadow-sm ${cardClass} space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold mb-1.5">Room Title</label>
+                  <input
+                    id="studio-title-input"
+                    type="text"
+                    value="${escapeHtml(state.studioRoomTitle)}"
+                    class="w-full px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1.5">Topic</label>
+                  <input
+                    id="studio-topic-input"
+                    type="text"
+                    value="${escapeHtml(state.studioTopic)}"
+                    class="w-full px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                  />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1.5">MCQ Count</label>
+                    <input
+                      id="studio-count-input"
+                      type="number"
+                      min="1"
+                      max="10"
+                      value="${escapeHtml(String(state.studioMcqCount))}"
+                      class="w-full px-3 py-2 rounded-xl border text-sm ${inputClass}"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1.5">Minutes</label>
+                    <input
+                      id="studio-duration-input"
+                      type="number"
+                      min="5"
+                      max="180"
+                      value="${escapeHtml(String(state.studioDurationMin))}"
+                      class="w-full px-3 py-2 rounded-xl border text-sm ${inputClass}"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Command / Instruction</label>
+                <input
+                  id="studio-command-input"
+                  type="text"
+                  value="${escapeHtml(state.studioCommand)}"
+                  placeholder="যেমন: Concept based 5 MCQs with simple explanation"
+                  class="w-full px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                />
+              </div>
+
+              <div class="pt-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'} space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                  Set Custom MCQ + Answer
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                  <input
+                    id="studio-new-mcq-q"
+                    type="text"
+                    value="${escapeHtml(state.studioNewMcqQuestion)}"
+                    placeholder="MCQ প্রশ্ন লিখুন..."
+                    class="sm:col-span-3 px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                  />
+                  <input
+                    id="studio-new-mcq-marks"
+                    type="number"
+                    min="1"
+                    max="20"
+                    value="${escapeHtml(String(state.studioNewMcqMarks))}"
+                    placeholder="Marks"
+                    class="px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                  />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${[0, 1, 2, 3]
+                    .map(
+                      (idx) => `
+                        <input
+                          id="studio-new-mcq-opt-${idx}"
+                          type="text"
+                          value="${escapeHtml((state.studioNewMcqOptions && state.studioNewMcqOptions[idx]) || '')}"
+                          placeholder="Option ${String.fromCharCode(65 + idx)}"
+                          class="px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                        />
+                      `
+                    )
+                    .join('')}
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <label class="text-xs flex items-center gap-2">
+                    <span>সঠিক অপশন:</span>
+                    <select
+                      id="studio-new-mcq-correct"
+                      class="px-2.5 py-1.5 rounded-xl border text-xs ${inputClass}"
+                    >
+                      <option value="0" ${state.studioNewMcqCorrectIndex === 0 ? 'selected' : ''}>Option A</option>
+                      <option value="1" ${state.studioNewMcqCorrectIndex === 1 ? 'selected' : ''}>Option B</option>
+                      <option value="2" ${state.studioNewMcqCorrectIndex === 2 ? 'selected' : ''}>Option C</option>
+                      <option value="3" ${state.studioNewMcqCorrectIndex === 3 ? 'selected' : ''}>Option D</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    data-action="add-manual-mcq"
+                    class="px-4 py-2 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-600 text-xs font-bold"
+                  >+ Add MCQ</button>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'} space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                  Set Written Question &amp; Model Answer (AI Grading Reference)
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                  <input
+                    id="studio-written-q-input"
+                    type="text"
+                    value="${escapeHtml(state.studioNewWrittenQuestion)}"
+                    placeholder="Written প্রশ্ন লিখুন..."
+                    class="sm:col-span-3 px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                  />
+                  <input
+                    id="studio-written-marks-input"
+                    type="number"
+                    min="1"
+                    max="50"
+                    value="${escapeHtml(String(state.studioNewWrittenMarks))}"
+                    placeholder="Marks"
+                    class="px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                  />
+                </div>
+                <textarea
+                  id="studio-written-model-input"
+                  rows="3"
+                  placeholder="Model Answer লিখুন—AI স্টুডেন্টের উত্তরের সাথে এটি মিলিয়ে নম্বর দেবে..."
+                  class="w-full px-3.5 py-2 rounded-xl border text-sm ${inputClass}"
+                >${escapeHtml(state.studioNewWrittenModelAnswer)}</textarea>
+                <div class="flex justify-end">
+                  <button
+                    type="button"
+                    data-action="add-written-q"
+                    class="px-4 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-600 text-xs font-bold"
+                  >+ Add Written &amp; Model Answer</button>
+                </div>
+
+                ${
+                  state.studioDraftWritten.length > 0
+                    ? `
+                      <div class="space-y-2 pt-1">
+                        ${state.studioDraftWritten
+                          .map(
+                            (w, idx) => `
+                              <div class="rounded-xl p-3 text-xs border ${
+                                isDark ? 'border-slate-800 bg-slate-800/60' : 'border-slate-200 bg-slate-50'
+                              }">
+                                <div class="flex items-start justify-between gap-2">
+                                  <div class="font-semibold text-sm">W${idx + 1}. ${escapeHtml(w.question)} (${w.marks}m)</div>
+                                  <button
+                                    type="button"
+                                    data-action="remove-draft-written"
+                                    data-wid="${escapeHtml(w.id)}"
+                                    class="text-rose-500 font-semibold text-xs"
+                                  >Remove</button>
+                                </div>
+                                <div class="mt-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}">
+                                  <strong>Model Answer:</strong> ${escapeHtml(w.modelAnswer)}
+                                </div>
+                              </div>
+                            `
+                          )
+                          .join('')}
+                      </div>
+                    `
+                    : ''
+                }
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  data-action="generate-mcq"
+                  ${state.studioGenerating ? 'disabled' : ''}
+                  class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold"
+                >${state.studioGenerating ? 'Generating...' : 'Auto Generate MCQ'}</button>
+                <button
+                  type="button"
+                  data-action="create-room"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+                >Create Room &amp; Set Questions</button>
+              </div>
+
+              ${
+                state.studioDraftQuestions.length > 0
+                  ? `
+                    <div class="pt-4 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'} space-y-2.5">
+                      <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                        Generated Draft MCQs (${state.studioDraftQuestions.length})
+                      </div>
+                      ${state.studioDraftQuestions
+                        .map(
+                          (q, i) => `
+                            <div class="rounded-xl p-3.5 text-xs ${
+                              isDark ? 'bg-slate-800/80' : 'bg-slate-50'
+                            }">
+                              <div class="font-semibold text-sm">${i + 1}. ${escapeHtml(q.question)}</div>
+                              <div class="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                ${q.options
+                                  .map(
+                                    (opt, idx) =>
+                                      `<div class="${
+                                        idx === q.correctIndex ? 'text-emerald-600 font-semibold' : ''
+                                      }">${String.fromCharCode(65 + idx)}. ${escapeHtml(opt)}</div>`
+                                  )
+                                  .join('')}
+                              </div>
+                            </div>
+                          `
+                        )
+                        .join('')}
+                    </div>
+                  `
+                  : ''
+              }
+            </div>
+
+            <div class="rounded-3xl border p-6 shadow-sm ${cardClass}">
+              <h2 class="text-base font-bold mb-3">Created Rooms (${state.rooms.length})</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${state.rooms
+                  .map(
+                    (r) => `
+                      <div class="rounded-2xl border p-4 flex items-center justify-between gap-3 ${
+                        isDark ? 'border-slate-800 bg-slate-800/40' : 'border-slate-200 bg-slate-50'
+                      }">
+                        <div>
+                          <div class="text-xs font-mono font-bold text-indigo-600">Code: ${escapeHtml(r.code)}</div>
+                          <div class="font-semibold text-sm">${escapeHtml(r.title)}</div>
+                          <div class="text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}">${r.questions.length} MCQs • ${r.durationMin}m</div>
+                        </div>
+                        <button
+                          type="button"
+                          data-action="activate-room"
+                          data-code="${escapeHtml(r.code)}"
+                          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+                        >Open</button>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderOwnerPinModal() {
+        if (!state.showOwnerPinModal) return '';
+        const isDark = state.theme === 'dark';
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-3xl border p-6 shadow-xl ${
+              isDark ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }">
+              <h2 class="text-lg font-bold">Owner Verification</h2>
+              <p class="text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}">
+                Owner PIN লিখে Enter চাপুন বা Unlock করুন।
+              </p>
+              <input
+                id="owner-pin-modal-input"
+                type="password"
+                autocomplete="off"
+                placeholder="Enter PIN"
+                class="mt-4 w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500 ${
+                  isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                }"
+              />
+              ${
+                state.pinError
+                  ? `<div class="mt-2 text-xs font-medium text-rose-500">${escapeHtml(state.pinError)}</div>`
+                  : ''
+              }
+              <div class="mt-5 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  data-action="close-owner-modal"
+                  class="px-4 py-2 rounded-xl text-xs font-medium ${
+                    isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                  }"
+                >Cancel</button>
+                <button
+                  type="button"
+                  data-action="submit-owner-pin"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+                >Unlock</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSettingsModal() {
+        if (!state.showSettingsModal) return '';
+        const isDark = state.theme === 'dark';
+        const avatars = ['🎓', '⚡', '🧠', '🦉', '🚀'];
+
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="w-full max-w-md rounded-3xl border p-6 shadow-xl space-y-5 ${
+              isDark ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }">
+              <div class="flex items-center justify-between">
+                <h2 class="text-lg font-bold">Settings</h2>
+                <button
+                  type="button"
+                  data-action="toggle-settings"
+                  class="px-2.5 py-1 rounded-lg text-xs ${
+                    isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                  }"
+                >Close</button>
+              </div>
+
+              <div>
+                <div class="text-xs font-semibold mb-2">Theme</div>
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    data-action="set-theme"
+                    data-theme="light"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                      state.theme === 'light'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-200 text-slate-800'
+                    }"
+                  >Light</button>
+                  <button
+                    type="button"
+                    data-action="set-theme"
+                    data-theme="dark"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                      state.theme === 'dark'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-800 text-slate-200'
+                    }"
+                  >Dark</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs font-semibold mb-2">Profile Picture / Icon</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${avatars
+                    .map(
+                      (av) => `
+                        <button
+                          type="button"
+                          data-action="set-avatar"
+                          data-avatar="${av}"
+                          class="w-10 h-10 rounded-xl border text-lg flex items-center justify-center ${
+                            state.ownerAvatar === av
+                              ? 'border-indigo-600 bg-indigo-600/15'
+                              : isDark
+                              ? 'border-slate-700 bg-slate-800'
+                              : 'border-slate-200 bg-slate-50'
+                          }"
+                        >${av}</button>
+                      `
+                    )
+                    .join('')}
+                </div>
+              </div>
+
+              <div class="space-y-2.5 pt-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}">
+                <div class="text-xs font-semibold">Owner &amp; Elara Policies</div>
+                <label class="flex items-center justify-between text-xs py-1">
+                  <span>Only Owner can use Elara</span>
+                  <input
+                    type="checkbox"
+                    data-action="toggle-policy"
+                    data-policy="strictOwnerElaraGate"
+                    ${state.policies.strictOwnerElaraGate ? 'checked' : ''}
+                  />
+                </label>
+                <label class="flex items-center justify-between text-xs py-1">
+                  <span>Show Word Meaning in Elara</span>
+                  <input
+                    type="checkbox"
+                    data-action="toggle-policy"
+                    data-policy="showWordMeaningInElara"
+                    ${state.policies.showWordMeaningInElara ? 'checked' : ''}
+                  />
+                </label>
+                <label class="flex items-center justify-between text-xs py-1">
+                  <span>Auto-Save Exam Answers</span>
+                  <input
+                    type="checkbox"
+                    data-action="toggle-policy"
+                    data-policy="autoSaveAnswers"
+                    ${state.policies.autoSaveAnswers ? 'checked' : ''}
+                  />
+                </label>
+              </div>
+
+              ${
+                state.ownerUnlocked
+                  ? `
+                    <div class="pt-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}">
+                      <label class="block text-xs font-semibold mb-1.5">Owner PIN</label>
+                      <div class="flex gap-2">
+                        <input
+                          id="settings-owner-pin-input"
+                          type="text"
+                          value="${escapeHtml(state.ownerPin)}"
+                          class="flex-1 px-3 py-2 rounded-xl border text-xs font-mono ${
+                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
+                          }"
+                        />
+                        <button
+                          type="button"
+                          data-action="save-owner-pin"
+                          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >Save PIN</button>
+                      </div>
+                    </div>
+                  `
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderToast() {
+        if (!state.toast) return '';
+        return `
+          <div class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg border border-slate-700">
+            ${escapeHtml(state.toast)}
+          </div>
+        `;
+      }
+
+      function render() {
+        applyTheme();
+        const root = document.getElementById('app');
+        if (!root) return;
+
+        let mainContent = '';
+        if (state.view === 'exam') {
+          mainContent = renderExamRoom();
+        } else if (state.view === 'elara') {
+          mainContent = renderElaraView();
+        } else if (state.view === 'studio') {
+          mainContent = renderOwnerStudio();
+        } else {
+          mainContent = renderLobby();
+        }
+
+        root.innerHTML =
+          renderHeader() +
+          `<main class="flex-1 flex flex-col">${mainContent}</main>` +
+          renderOwnerPinModal() +
+          renderSettingsModal() +
+          renderToast();
+
+        if (state.showOwnerPinModal) {
+          const pinEl = document.getElementById('owner-pin-modal-input');
+          if (pinEl) pinEl.focus();
+        }
+      }
+
+      function syncInputsFromDom() {
+        const lobbyName = document.getElementById('lobby-name-input');
+        if (lobbyName) state.studentName = lobbyName.value;
+
+        const lobbyCode = document.getElementById('lobby-code-input');
+        if (lobbyCode) state.lobbyCodeInput = lobbyCode.value;
+
+        const elaraInput = document.getElementById('elara-chat-input');
+        if (elaraInput) state.elaraInput = elaraInput.value;
+
+        const studioTitle = document.getElementById('studio-title-input');
+        if (studioTitle) state.studioRoomTitle = studioTitle.value;
+
+        const studioTopic = document.getElementById('studio-topic-input');
+        if (studioTopic) state.studioTopic = studioTopic.value;
+
+        const studioCount = document.getElementById('studio-count-input');
+        if (studioCount) state.studioMcqCount = Number(studioCount.value) || 4;
+
+        const studioDuration = document.getElementById('studio-duration-input');
+        if (studioDuration) state.studioDurationMin = Number(studioDuration.value) || 15;
+
+        const studioCommand = document.getElementById('studio-command-input');
+        if (studioCommand) state.studioCommand = studioCommand.value;
+
+        const newMcqQ = document.getElementById('studio-new-mcq-q');
+        if (newMcqQ) state.studioNewMcqQuestion = newMcqQ.value;
+
+        const newMcqMarks = document.getElementById('studio-new-mcq-marks');
+        if (newMcqMarks) state.studioNewMcqMarks = Number(newMcqMarks.value) || 1;
+
+        const newMcqCorrect = document.getElementById('studio-new-mcq-correct');
+        if (newMcqCorrect) state.studioNewMcqCorrectIndex = Number(newMcqCorrect.value) || 0;
+
+        state.studioNewMcqOptions = [0, 1, 2, 3].map((i) => {
+          const el = document.getElementById(`studio-new-mcq-opt-${i}`);
+          return el ? el.value : (state.studioNewMcqOptions && state.studioNewMcqOptions[i]) || '';
+        });
+
+        const wQ = document.getElementById('studio-written-q-input');
+        if (wQ) state.studioNewWrittenQuestion = wQ.value;
+
+        const wModel = document.getElementById('studio-written-model-input');
+        if (wModel) state.studioNewWrittenModelAnswer = wModel.value;
+
+        const wMarks = document.getElementById('studio-written-marks-input');
+        if (wMarks) state.studioNewWrittenMarks = Number(wMarks.value) || 5;
+
+        document.querySelectorAll('textarea[data-written-qid]').forEach((ta) => {
+          const qid = ta.dataset.writtenQid;
+          if (qid) state.writtenAnswers[qid] = ta.value;
+        });
+      }
+
+      document.addEventListener('input', () => {
+        syncInputsFromDom();
+        if (state.policies.autoSaveAnswers) {
+          saveState();
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        const target = event.target;
+        if (!target) return;
+
+        if (target.id === 'elara-chat-input') {
+          event.preventDefault();
+          state.elaraInput = target.value;
+          sendElaraMessage();
+          return;
+        }
+
+        if (target.id === 'owner-pin-modal-input') {
+          event.preventDefault();
+          verifyOwnerPin(target.value);
+          return;
+        }
+
+        if (target.id === 'lobby-code-input' || target.id === 'lobby-name-input') {
+          event.preventDefault();
+          syncInputsFromDom();
+          const code = String(state.lobbyCodeInput || '').trim();
+          const found = state.rooms.find((r) => String(r.code) === code);
+          if (!found) {
+            state.verifiedRoomCode = '';
+            showToast(`সঠিক Room Code "${code}" পাওয়া যায়নি`);
+            return;
+          }
+          state.activeRoomCode = found.code;
+          state.verifiedRoomCode = found.code;
+          state.examAnswers = {};
+          state.writtenAnswers = {};
+          state.writtenEvaluations = {};
+          state.examSubmitted = false;
+          state.examScore = null;
+          state.view = 'exam';
+          saveState();
+          render();
+        }
+      });
+
+      document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (!target) return;
+
+        if (target.id === 'elara-pdf-input' && target.files && target.files[0]) {
+          handlePdfUpload(target.files[0]);
+          target.value = '';
+          return;
+        }
+
+        const action = target.dataset.action;
+        if (action === 'toggle-policy') {
+          const policyKey = target.dataset.policy;
+          if (policyKey && Object.prototype.hasOwnProperty.call(state.policies, policyKey)) {
+            state.policies[policyKey] = Boolean(target.checked);
+            saveState();
+            showToast('Policy আপডেট হয়েছে');
+          }
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        syncInputsFromDom();
+
+        switch (action) {
+          case 'nav': {
+            const nextView = btn.dataset.view;
+            if (nextView) {
+              state.view = nextView;
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'open-studio': {
+            if (!state.ownerUnlocked) {
+              state.showOwnerPinModal = true;
+              state.pinError = '';
+              render();
+              return;
+            }
+            state.view = 'studio';
+            saveState();
+            render();
+            break;
+          }
+
+          case 'open-owner-modal': {
+            state.showOwnerPinModal = true;
+            state.pinError = '';
+            render();
+            break;
+          }
+
+          case 'close-owner-modal': {
+            state.showOwnerPinModal = false;
+            state.pinError = '';
+            render();
+            break;
+          }
+
+          case 'submit-owner-pin': {
+            const pinInput = document.getElementById('owner-pin-modal-input');
+            verifyOwnerPin(pinInput ? pinInput.value : '');
+            break;
+          }
+
+          case 'lock-owner': {
+            state.ownerUnlocked = false;
+            if (state.view === 'studio') state.view = 'lobby';
+            saveState();
+            showToast('Owner Lock সক্রিয় করা হয়েছে');
+            break;
+          }
+
+          case 'save-owner-pin': {
+            const pinField = document.getElementById('settings-owner-pin-input');
+            const val = pinField ? String(pinField.value || '').trim() : '';
+            if (val.length >= 4) {
+              state.ownerPin = val;
+              saveState();
+              showToast('নতুন Owner PIN সেভ হয়েছে');
+            } else {
+              showToast('কমপক্ষে ৪ সংখ্যার PIN দিন');
+            }
+            break;
+          }
+
+          case 'toggle-settings': {
+            state.showSettingsModal = !state.showSettingsModal;
+            render();
+            break;
+          }
+
+          case 'set-theme': {
+            const nextTheme = btn.dataset.theme;
+            if (nextTheme === 'light' || nextTheme === 'dark') {
+              state.theme = nextTheme;
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'set-avatar': {
+            const nextAvatar = btn.dataset.avatar;
+            if (nextAvatar) {
+              state.ownerAvatar = nextAvatar;
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'join-room': {
+            const code = String(state.lobbyCodeInput || '').trim();
+            const found = state.rooms.find((r) => String(r.code) === code);
+            if (!found) {
+              state.verifiedRoomCode = '';
+              showToast(`সঠিক Room Code "${code}" পাওয়া যায়নি`);
+              return;
+            }
+            state.activeRoomCode = found.code;
+            state.verifiedRoomCode = found.code;
+            state.examAnswers = {};
+            state.writtenAnswers = {};
+            state.writtenEvaluations = {};
+            state.examSubmitted = false;
+            state.examScore = null;
+            state.view = 'exam';
+            saveState();
+            render();
+            break;
+          }
+
+          case 'select-option': {
+            if (state.examSubmitted) return;
+            const qid = btn.dataset.qid;
+            const oidx = Number(btn.dataset.oidx);
+            if (qid && !Number.isNaN(oidx)) {
+              state.examAnswers[qid] = oidx;
+              if (state.policies.autoSaveAnswers) saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'toggle-review-later': {
+            const qid = btn.dataset.qid;
+            if (qid) {
+              state.reviewLaterIds = state.reviewLaterIds || {};
+              state.reviewLaterIds[qid] = !state.reviewLaterIds[qid];
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          case 'copy-result-card': {
+            const room = getActiveRoom();
+            const sc = state.examScore || { score: 0, total: 0, mcqScore: 0, mcqTotal: 0, writtenScore: 0, writtenTotal: 0 };
+            const summary = [
+              `MeetExam Result — ${room ? room.title : 'Exam'}`,
+              `Student: ${state.studentName || 'Student'}`,
+              `Total Score: ${sc.score} / ${sc.total}`,
+              `MCQ: ${sc.mcqScore}/${sc.mcqTotal} | Written (AI): ${sc.writtenScore}/${sc.writtenTotal}`
+            ].join('\n');
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = summary;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              showToast('Result Card কপি হয়েছে');
+            } catch (err) {
+              showToast('কপি করা সম্ভব হয়নি');
+            }
+            break;
+          }
+
+          case 'clear-mistakes': {
+            state.mistakeNotebook = [];
+            saveState();
+            render();
+            showToast('Mistake Notebook পরিষ্কার করা হয়েছে');
+            break;
+          }
+
+          case 'submit-exam': {
+            submitFullExam();
+            break;
+          }
+
+          case 'reset-exam': {
+            state.examAnswers = {};
+            state.writtenAnswers = {};
+            state.writtenEvaluations = {};
+            state.reviewLaterIds = {};
+            state.examSubmitted = false;
+            state.examScore = null;
+            saveState();
+            render();
+            break;
+          }
+
+          case 'add-manual-mcq': {
+            addManualMcqToDraft();
+            break;
+          }
+
+          case 'add-written-q': {
+            addWrittenQuestionToDraft();
+            break;
+          }
+
+          case 'remove-draft-written': {
+            removeDraftWritten(btn.dataset.wid);
+            break;
+          }
+
+          case 'send-elara': {
+            sendElaraMessage();
+            break;
+          }
+
+          case 'trigger-pdf-picker': {
+            if (state.policies.strictOwnerElaraGate && !state.ownerUnlocked) {
+              state.showOwnerPinModal = true;
+              state.pinError = 'PDF আপলোড করতে আগে Owner PIN দিন।';
+              render();
+              return;
+            }
+            const fileInput = document.getElementById('elara-pdf-input');
+            if (fileInput) fileInput.click();
+            break;
+          }
+
+          case 'generate-mcq': {
+            generateAutoMcqs();
+            break;
+          }
+
+          case 'create-room': {
+            createExamRoomFromStudio();
+            break;
+          }
+
+          case 'activate-room': {
+            const code = btn.dataset.code;
+            if (code) {
+              state.activeRoomCode = code;
+              state.verifiedRoomCode = code;
+              state.lobbyCodeInput = code;
+              state.examAnswers = {};
+              state.writtenAnswers = {};
+              state.writtenEvaluations = {};
+              state.examSubmitted = false;
+              state.examScore = null;
+              state.view = 'exam';
+              saveState();
+              render();
+            }
+            break;
+          }
+
+          default:
+            break;
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
