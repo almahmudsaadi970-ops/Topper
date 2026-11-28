@@ -1517,16 +1517,24 @@
         if (event) event.preventDefault();
         const codeInput = document.getElementById('examRoomCodeInput');
         const nameInput = document.getElementById('examStudentNameInput');
-        const enteredCode = codeInput ? String(codeInput.value || '').trim().toUpperCase() : '';
+        const rawCode = codeInput ? String(codeInput.value || '').trim().toUpperCase() : '';
+        const compactCode = rawCode.replace(/[^A-Z0-9]/g, '');
         const enteredStudentName = nameInput ? String(nameInput.value || '').trim() : '';
-        const found = state.rooms.find((r) => String(r.code).toUpperCase() === enteredCode);
+
+        const found = state.rooms.find((r) => {
+          const rCode = String((r && r.code) || '').trim().toUpperCase();
+          const rCompact = rCode.replace(/[^A-Z0-9]/g, '');
+          return rCode === rawCode || (compactCode && rCompact === compactCode);
+        });
 
         if (!found) {
           showToast(t('invalidRoomCodeToast'));
+          if (codeInput) codeInput.focus();
           return;
         }
         if (!enteredStudentName) {
           showToast(state.lang === 'bn' ? 'শিক্ষার্থীর নাম লিখুন।' : 'Please enter your student name.');
+          if (nameInput) nameInput.focus();
           return;
         }
         if (found.accessLocked) {
